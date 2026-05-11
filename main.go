@@ -15,6 +15,10 @@ type command struct {
     arguments []string
 }
 
+type commands struct {
+	commands_y_funciones map[string]func(*state, command) error
+}
+
 func handlerLogin(s *state, cmd command) error{
 	if len(cmd.arguments) == 0 {
 		return errors.New("command is empty")
@@ -28,18 +32,33 @@ func handlerLogin(s *state, cmd command) error{
 	return nil
 }
 
+func (c *commands) run(s *state, cmd command) error{
+	res, ok := c.commands_y_funciones[cmd.name]
+	if ok{
+		err := res(s, cmd)
+		if err != nil {
+    		return err
+		}
+	}else{
+		return errors.New("no existe ese command")
+	}
+	return nil
+} 
+
+func (c *commands) register(name string, f func(*state, command) error){
+	c.commands_y_funciones[name] = f 
+}
+
 func main(){
-	res, err := config.Read()
+	cfg, err := config.Read()
     if err != nil {
         log.Fatal(err)
     }
 
-	err = res.SetUser("mirko")
-	if err != nil{
-		log.Fatal(err)
+	state{
+    	cfg: *Config
 	}
 
 	res, err = config.Read()
 	fmt.Println(res)
-	
 }
