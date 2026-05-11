@@ -5,9 +5,10 @@ import (
 	"github.com/mirkocuchan/gator/internal/config"
 	"log"
 	"errors"
+	"os"
 )
 type state struct {
-    cfg *Config
+    cfg *config.Config
 }
 
 type command struct {
@@ -21,10 +22,10 @@ type commands struct {
 
 func handlerLogin(s *state, cmd command) error{
 	if len(cmd.arguments) == 0 {
-		return errors.New("command is empty")
+		return errors.New("username is required")
 	}
 
-	err = s.cfg.SetUser(cmd.arguments[0])
+	err := s.cfg.SetUser(cmd.arguments[0])
 	if err != nil{
 		return err
 	}
@@ -50,15 +51,26 @@ func (c *commands) register(name string, f func(*state, command) error){
 }
 
 func main(){
-	cfg, err := config.Read()
+	config, err := config.Read()
     if err != nil {
         log.Fatal(err)
     }
-
-	state{
-    	cfg: *Config
+	CLIcommand := os.Args
+	if len(os.Args) < 2{
+		log.Fatal("not enough arguments were provided")
 	}
-
-	res, err = config.Read()
-	fmt.Println(res)
+	c := command{
+    	name: CLIcommand[1],
+    	arguments: CLIcommand[2:],
+	}
+	s := state{
+    	cfg: &config,
+	}
+	cmds := commands{
+		commands_y_funciones : map[string]func(*state, command) error{"login": handlerLogin},
+	}
+	res := cmds.run(&s, c)
+	if res != nil{
+		log.Fatal(res)
+	}
 }
