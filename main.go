@@ -1,5 +1,5 @@
 package main
-
+import _ "github.com/lib/pq"
 import (
 	"fmt"
 	"github.com/mirkocuchan/gator/internal/config"
@@ -9,6 +9,7 @@ import (
 )
 type state struct {
     cfg *config.Config
+	db  *database.Queries
 }
 
 type command struct {
@@ -33,6 +34,17 @@ func handlerLogin(s *state, cmd command) error{
 	return nil
 }
 
+func handlerRegister(s *state, cmd commmand) error{
+	if len(cmd.arguments) == 0 {
+		return errors.New("username is required")
+	}
+	newUser, err := createUser(ctx, arg)
+	if err != nil{
+		return err
+	}
+	
+}
+
 func (c *commands) run(s *state, cmd command) error{
 	res, ok := c.commands_y_funciones[cmd.name]
 	if ok{
@@ -55,6 +67,11 @@ func main(){
     if err != nil {
         log.Fatal(err)
     }
+	dbURL := config.DBURL
+
+	db, err := sql.Open("postgres", dbURL)
+	dbQueries := database.New(db)
+
 	CLIcommand := os.Args
 	if len(os.Args) < 2{
 		log.Fatal("not enough arguments were provided")
@@ -67,7 +84,7 @@ func main(){
     	cfg: &config,
 	}
 	cmds := commands{
-		commands_y_funciones : map[string]func(*state, command) error{"login": handlerLogin},
+		commands_y_funciones : map[string]func(*state, command) error{"login": handlerLogin, "register": handlerRegister},
 	}
 	res := cmds.run(&s, c)
 	if res != nil{
