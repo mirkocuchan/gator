@@ -6,6 +6,11 @@ import (
 	"log"
 	"errors"
 	"os"
+	"time"
+	"database/sql"
+	"context"
+	"github.com/google/uuid"
+	"github.com/mirkocuchan/gator/internal/database"
 )
 type state struct {
     cfg *config.Config
@@ -25,8 +30,15 @@ func handlerLogin(s *state, cmd command) error{
 	if len(cmd.arguments) == 0 {
 		return errors.New("username is required")
 	}
+	ctx := context.Background()
 
-	err := s.cfg.SetUser(cmd.arguments[0])
+	name := cmd.arguments[0]
+	_, err := s.db.GetUser(ctx, name)
+	if err != nil{
+		return errors.New("username doesn't exist in the database")
+	}
+
+	err = s.cfg.SetUser(name)
 	if err != nil{
 		return err
 	}
@@ -34,15 +46,48 @@ func handlerLogin(s *state, cmd command) error{
 	return nil
 }
 
-func handlerRegister(s *state, cmd commmand) error{
+func handlerRegister(s *state, cmd command) error{
 	if len(cmd.arguments) == 0 {
 		return errors.New("username is required")
 	}
-	newUser, err := createUser(ctx, arg)
+	ctx := context.Background()
+	newUUID := uuid.New()
+	created_at := time.Now()
+	updated_at := time.Now()
+	name := cmd.arguments[0]
+
+	u := database.CreateUserParams{
+		ID: newUUID,
+		CreatedAt: created_at,
+		UpdatedAt: updated_at,
+		Name: name,
+	}
+	_, err := s.db.GetUser(ctx, name)
+	if err == nil{
+		return errors.New("user already exists")
+	}
+	newUser, err := s.db.CreateUser(ctx, u)
 	if err != nil{
 		return err
 	}
-	
+	err = s.cfg.SetUser(name)
+	if err != nil{
+		return err
+	}
+
+	fmt.Println("user was created")
+	fmt.Println(newUser)
+	return nil
+}
+
+func handlerReset(s *state, cmd command) error{
+	ctx := context.Background()
+	err := s.db.DeleteUsers(ctx)
+	if err != nil{
+		return errors.New("deletion not successful")
+	}
+	fmt.Println("deletion successful")
+	return nil
 }
 
 func (c *commands) run(s *state, cmd command) error{
@@ -82,9 +127,11 @@ func main(){
 	}
 	s := state{
     	cfg: &config,
+		db: dbQueries,
 	}
 	cmds := commands{
-		commands_y_funciones : map[string]func(*state, command) error{"login": handlerLogin, "register": handlerRegister},
+		commands_y_funciones : map[string]func(*state, command) error{"login": handlerLogin, "register": handlerRegister, 
+		"reset": handlerReset, "users": handlerUsers,},
 	}
 	res := cmds.run(&s, c)
 	if res != nil{

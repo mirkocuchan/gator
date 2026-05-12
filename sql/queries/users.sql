@@ -9,4 +9,7 @@ VALUES (
 RETURNING *;
 
 -- name: GetUser :one
-SELECT name FROM users;
+SELECT name FROM users WHERE name = $1;
+
+-- name: DeleteUsers :exec
+DELETE FROM users;

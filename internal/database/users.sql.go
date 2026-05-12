@@ -47,13 +47,22 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 	return i, err
 }
 
-const getUser = `-- name: GetUser :one
-SELECT name FROM users
+const deleteUsers = `-- name: DeleteUsers :exec
+DELETE FROM users
 `
 
-func (q *Queries) GetUser(ctx context.Context) (string, error) {
-	row := q.db.QueryRowContext(ctx, getUser)
-	var name string
-	err := row.Scan(&name)
-	return name, err
+func (q *Queries) DeleteUsers(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, deleteUsers)
+	return err
+}
+
+const getUser = `-- name: GetUser :one
+SELECT name FROM users WHERE name = $1
+`
+
+func (q *Queries) GetUser(ctx context.Context, name string) (string, error) {
+	row := q.db.QueryRowContext(ctx, getUser, name)
+	var name_2 string
+	err := row.Scan(&name_2)
+	return name_2, err
 }
