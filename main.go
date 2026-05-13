@@ -90,6 +90,24 @@ func handlerReset(s *state, cmd command) error{
 	return nil
 }
 
+func handlerUsers(s *state, cmd command) error{
+	ctx := context.Background()
+	
+	users, err := s.db.GetUsers(ctx)
+	if err != nil{
+		return err
+	}
+
+	for _, user := range users{
+		if user == s.cfg.CurrentUserName{
+			fmt.Printf("* %s (current)\n", user)
+		}else{
+			fmt.Printf("* %s\n", user)
+		}
+	}
+	return nil
+}
+
 func (c *commands) run(s *state, cmd command) error{
 	res, ok := c.commands_y_funciones[cmd.name]
 	if ok{
@@ -131,7 +149,7 @@ func main(){
 	}
 	cmds := commands{
 		commands_y_funciones : map[string]func(*state, command) error{"login": handlerLogin, "register": handlerRegister, 
-		"reset": handlerReset, "users": handlerUsers,},
+		"reset": handlerReset, "users": handlerUsers, "agg": handlerAgg,},
 	}
 	res := cmds.run(&s, c)
 	if res != nil{
