@@ -9,6 +9,8 @@ import (
 	"encoding/xml"
 	"html"
 	"fmt"
+	"github.com/google/uuid"
+	"github.com/mirkocuchan/gator/internal/database"
 )
 type RSSFeed struct {
 	Channel struct {
@@ -70,4 +72,46 @@ func handlerAgg(s *state, cmd command) error{
 	}
 	fmt.Printf("%+v\n", rssFeed)
 	return nil	
+}
+
+func handlerAddFeed(s *state, cmd command) error{
+	if len(cmd.arguments) < 2 {
+		return errors.New("feed name and url are required")
+	}
+	name := cmd.arguments[0]
+	url := cmd.arguments[1]
+
+	ctx := context.Background()
+
+	newUUID := uuid.New()
+	createdAt := time.Now()
+	updatedAt := time.Now()
+
+	userName := s.cfg.CurrentUserName
+
+	user, err := s.db.GetUser(ctx, userName)
+	if err != nil{
+		return err
+	}
+
+	userID := user.ID
+	
+	f := database.CreateFeedParams{
+		ID: newUUID,
+		CreatedAt: createdAt,
+		UpdatedAt: updatedAt,
+		Name: name,
+		Url: url,
+		UserID: userID,
+	}
+	newFeed, err := s.db.CreateFeed(ctx, f)
+	if err != nil{
+		return err
+	}
+	fmt.Printf("%+v\n", newFeed)
+	return nil
+}
+
+func handlerFeeds(s *state, cmd command) error{
+	
 }

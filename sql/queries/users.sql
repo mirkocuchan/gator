@@ -9,15 +9,15 @@ VALUES (
 RETURNING *;
 
 -- name: GetUser :one
-SELECT name FROM users WHERE name = $1;
+SELECT * FROM users WHERE name = $1;
 
 -- name: DeleteUsers :exec
 DELETE FROM users;
 
 -- name: GetUsers :many
-SELECT name FROM users;
+SELECT * FROM users;
 
--- name: createFeed :exec
+-- name: CreateFeed :one
 INSERT INTO feeds (id, created_at, updated_at, name, url, user_id)
 VALUES (
     $1,
@@ -28,3 +28,6 @@ VALUES (
     $6
 )
 RETURNING *;
+
+-- name: GetUserID :one
+SELECT users.name FROM users INNER JOIN feeds ON users.id = feeds.user_id WHERE feeds.id = $1; 

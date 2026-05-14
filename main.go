@@ -35,7 +35,7 @@ func handlerLogin(s *state, cmd command) error{
 	name := cmd.arguments[0]
 	_, err := s.db.GetUser(ctx, name)
 	if err != nil{
-		return errors.New("username doesn't exist in the database")
+		return errors.New("user doesn't exist in the database")
 	}
 
 	err = s.cfg.SetUser(name)
@@ -99,10 +99,10 @@ func handlerUsers(s *state, cmd command) error{
 	}
 
 	for _, user := range users{
-		if user == s.cfg.CurrentUserName{
-			fmt.Printf("* %s (current)\n", user)
+		if user.Name == s.cfg.CurrentUserName{
+			fmt.Printf("* %s (current)\n", user.Name)
 		}else{
-			fmt.Printf("* %s\n", user)
+			fmt.Printf("* %s\n", user.Name)
 		}
 	}
 	return nil
@@ -149,7 +149,7 @@ func main(){
 	}
 	cmds := commands{
 		commands_y_funciones : map[string]func(*state, command) error{"login": handlerLogin, "register": handlerRegister, 
-		"reset": handlerReset, "users": handlerUsers, "agg": handlerAgg,},
+		"reset": handlerReset, "users": handlerUsers, "agg": handlerAgg, "addfeed": handlerAddFeed, "feeds": handlerFeeds,},
 	}
 	res := cmds.run(&s, c)
 	if res != nil{
