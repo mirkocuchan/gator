@@ -99,6 +99,39 @@ func (q *Queries) DeleteUsers(ctx context.Context) error {
 	return err
 }
 
+const getFeedInfo = `-- name: GetFeedInfo :many
+SELECT feeds.name, feeds.url, users.name FROM feeds INNER JOIN users ON feeds.user_id = users.id
+`
+
+type GetFeedInfoRow struct {
+	Name   string
+	Url    string
+	Name_2 string
+}
+
+func (q *Queries) GetFeedInfo(ctx context.Context) ([]GetFeedInfoRow, error) {
+	rows, err := q.db.QueryContext(ctx, getFeedInfo)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetFeedInfoRow
+	for rows.Next() {
+		var i GetFeedInfoRow
+		if err := rows.Scan(&i.Name, &i.Url, &i.Name_2); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getFeeds = `-- name: GetFeeds :many
 SELECT id, created_at, updated_at, name, url, user_id FROM feeds
 `

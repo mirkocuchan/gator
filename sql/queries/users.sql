@@ -34,3 +34,6 @@ SELECT users.name FROM users INNER JOIN feeds ON users.id = feeds.user_id WHERE 
 
 -- name: GetFeeds :many
 SELECT * FROM feeds;
+
+-- name: GetFeedInfo :many
+SELECT feeds.name, feeds.url, users.name FROM feeds INNER JOIN users ON feeds.user_id = users.id;
