@@ -113,5 +113,27 @@ func handlerAddFeed(s *state, cmd command) error{
 }
 
 func handlerFeeds(s *state, cmd command) error{
-	
+	if len(cmd.arguments) != 0 {
+		return errors.New("feeds goes alone without other instruction")
+	}
+	ctx := context.Background()
+
+	feeds, err := s.db.GetFeeds(ctx)
+	if err != nil{
+		return err
+	}
+
+	for _, feed := range feeds{
+		feedName := feed.Name
+		feedURL := feed.Url
+		feedID := feed.ID
+		feedUserName, err := s.db.GetUserName(ctx, feedID)
+		
+		if err != nil{
+			return err
+		}
+		fmt.Printf("%v\n %v\n %v\n", feedName, feedURL, feedUserName)
+		fmt.Println(feed)
+	}
+	return nil
 }

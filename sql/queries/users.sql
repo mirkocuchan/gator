@@ -29,5 +29,8 @@ VALUES (
 )
 RETURNING *;
 
--- name: GetUserID :one
+-- name: GetUserName :one
 SELECT users.name FROM users INNER JOIN feeds ON users.id = feeds.user_id WHERE feeds.id = $1; 
+
+-- name: GetFeeds :many
+SELECT * FROM feeds;
