@@ -108,7 +108,24 @@ func handlerAddFeed(s *state, cmd command) error{
 	if err != nil{
 		return err
 	}
+	
+	feedID := newFeed.ID
+
+	newFeedFollowID := uuid.New()
+	feedFollow := database.CreateFeedFollowParams{
+		ID: newFeedFollowID,
+		CreatedAt: createdAt,
+		UpdatedAt: updatedAt,
+		UserID: userID,
+		FeedID: feedID,
+	}
+	newFeedFollow, err := s.db.CreateFeedFollow(ctx, feedFollow)
+	if err != nil{
+		return err
+	}
+	
 	fmt.Printf("%+v\n", newFeed)
+	fmt.Println(newFeedFollow)
 	return nil
 }
 
@@ -152,5 +169,69 @@ func handlerFeeds(s *state, cmd command) error{
 		fmt.Printf("%v\n", row)
 	}
 	return nil
-	
 }
+
+func handlerFollow(s *state, cmd command) error{
+	if len(cmd.arguments) < 1 {
+		return errors.New("no url provided")
+	}
+	url := cmd.arguments[0]
+	ctx := context.Background()
+
+	newUUID := uuid.New()
+	createdAt := time.Now()
+	updatedAt := time.Now()
+
+	userName := s.cfg.CurrentUserName
+
+	user, err := s.db.GetUser(ctx, userName)
+	if err != nil{
+		return err
+	}
+
+	userID := user.ID
+
+	feed, err := s.db.GetFeed(ctx, url)
+	if err != nil{
+		return err
+	}
+
+	feedID := feed.ID
+
+	ffollow := database.CreateFeedFollowParams{
+		ID: newUUID,
+		CreatedAt: createdAt,
+		UpdatedAt: updatedAt,
+		UserID: userID,
+		FeedID: feedID,
+	}
+	newFeedFollow, err := s.db.CreateFeedFollow(ctx, ffollow)
+	if err != nil{
+		return err
+	}
+	fmt.Printf("%s is now following %s\n", newFeedFollow.UserName, newFeedFollow.FeedName,)
+	return nil
+}
+
+func handlerFollowing(s *state, cmd command) error{
+	ctx := context.Background()
+	
+	userName := s.cfg.CurrentUserName
+
+	user, err := s.db.GetUser(ctx, userName)
+	if err != nil{
+		return err
+	}
+
+	userID := user.ID
+
+	feedFollowsForUser, err := s.db.GetFeedFollowsForUser(ctx, userID)
+	if err != nil{
+		return err
+	}
+	for _, row := range feedFollowsForUser{
+		fmt.Printf("%v\n", row.FeedName)
+	}
+	return nil
+}
+
