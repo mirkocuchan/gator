@@ -149,8 +149,8 @@ func main(){
 	}
 	cmds := commands{
 		commands_y_funciones : map[string]func(*state, command) error{"login": handlerLogin, "register": handlerRegister, 
-		"reset": handlerReset, "users": handlerUsers, "agg": handlerAgg, "addfeed": handlerAddFeed, "feeds": handlerFeeds, "follow": handlerFollow, 
-		"following": handlerFollowing, },
+		"reset": handlerReset, "users": handlerUsers, "agg": handlerAgg, "addfeed": middlewareLoggedIn(handlerAddFeed), "feeds": handlerFeeds, 
+		"follow": middlewareLoggedIn(handlerFollow), "following": middlewareLoggedIn(handlerFollowing), },
 	}
 	res := cmds.run(&s, c)
 	if res != nil{

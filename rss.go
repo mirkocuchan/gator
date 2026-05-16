@@ -74,26 +74,18 @@ func handlerAgg(s *state, cmd command) error{
 	return nil	
 }
 
-func handlerAddFeed(s *state, cmd command) error{
+func handlerAddFeed(s *state, cmd command, user database.User) error{
 	if len(cmd.arguments) < 2 {
 		return errors.New("feed name and url are required")
 	}
 	name := cmd.arguments[0]
 	url := cmd.arguments[1]
 
-	ctx := context.Background()
-
+	
 	newUUID := uuid.New()
 	createdAt := time.Now()
 	updatedAt := time.Now()
-
-	userName := s.cfg.CurrentUserName
-
-	user, err := s.db.GetUser(ctx, userName)
-	if err != nil{
-		return err
-	}
-
+	
 	userID := user.ID
 	
 	f := database.CreateFeedParams{
@@ -104,6 +96,8 @@ func handlerAddFeed(s *state, cmd command) error{
 		Url: url,
 		UserID: userID,
 	}
+	ctx := context.Background()
+
 	newFeed, err := s.db.CreateFeed(ctx, f)
 	if err != nil{
 		return err
@@ -171,24 +165,17 @@ func handlerFeeds(s *state, cmd command) error{
 	return nil
 }
 
-func handlerFollow(s *state, cmd command) error{
+func handlerFollow(s *state, cmd command, user database.User) error{
 	if len(cmd.arguments) < 1 {
 		return errors.New("no url provided")
 	}
 	url := cmd.arguments[0]
-	ctx := context.Background()
-
+	
 	newUUID := uuid.New()
 	createdAt := time.Now()
 	updatedAt := time.Now()
-
-	userName := s.cfg.CurrentUserName
-
-	user, err := s.db.GetUser(ctx, userName)
-	if err != nil{
-		return err
-	}
-
+	
+	ctx := context.Background()
 	userID := user.ID
 
 	feed, err := s.db.GetFeed(ctx, url)
@@ -213,16 +200,9 @@ func handlerFollow(s *state, cmd command) error{
 	return nil
 }
 
-func handlerFollowing(s *state, cmd command) error{
+func handlerFollowing(s *state, cmd command, user database.User) error{
 	ctx := context.Background()
 	
-	userName := s.cfg.CurrentUserName
-
-	user, err := s.db.GetUser(ctx, userName)
-	if err != nil{
-		return err
-	}
-
 	userID := user.ID
 
 	feedFollowsForUser, err := s.db.GetFeedFollowsForUser(ctx, userID)
