@@ -215,3 +215,24 @@ func handlerFollowing(s *state, cmd command, user database.User) error{
 	return nil
 }
 
+func handlerUnfollow(s *state, cmd command, user database.User) error{
+	if len(cmd.arguments) < 1 {
+		return errors.New("no url provided")
+	}
+	userID := user.ID
+
+	ctx := context.Background()
+	url := cmd.arguments[0]
+	feed, err := s.db.GetFeed(ctx, url) 
+	if err != nil {
+		return err
+	}
+	feedID := feed.ID
+	deleteFFParams := database.DeleteFeedFollowParams{
+		UserID: userID,
+		FeedID: feedID,
+	}
+
+	s.db.DeleteFeedFollow(ctx, deleteFFParams)
+	return nil
+}
