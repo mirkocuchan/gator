@@ -236,3 +236,26 @@ func handlerUnfollow(s *state, cmd command, user database.User) error{
 	s.db.DeleteFeedFollow(ctx, deleteFFParams)
 	return nil
 }
+
+func scrapeFeeds() error{
+	ctx := context.Background()
+	nextFeed, err := GetNextFeedToFetch(ctx)
+	if err != nil{
+		return err
+	}
+
+	err := MarkFeedFetched(ctx, nextFeed.ID)
+	if err != nil{
+		return err
+	}
+
+	rssFeed, err := fetchFeed(ctx, nextFeed.Url)
+	if err != nil{
+		return err
+	}
+}
+Write an aggregation function, I called mine scrapeFeeds. It should:
+Get the next feed to fetch from the DB.
+Mark it as fetched.
+Fetch the feed using the URL (we already wrote this function)
+Iterate over the items in the feed and print their titles to the console.
