@@ -11,6 +11,10 @@ import (
 	"fmt"
 	"github.com/google/uuid"
 	"github.com/mirkocuchan/gator/internal/database"
+    "database/sql"
+    "log"
+    "strings"
+    "strconv"
 )
 type RSSFeed struct {
 	Channel struct {
@@ -265,28 +269,73 @@ func scrapeFeeds(s *state) error{
 		newUUID := uuid.New()
 		created_at := time.Now()
 		updated_at := time.Now()
+
+		publishedAt := sql.NullTime{}
+		if t, err := time.Parse(time.RFC1123Z, feed.PubDate); err == nil {
+			publishedAt = sql.NullTime{
+				Time:  t,
+				Valid: true,
+			}
+		}
+		
 		postToCreate := database.CreatePostParams{
 			ID: newUUID,
 			CreatedAt: created_at,
 			UpdatedAt: updated_at,
 			Title: feed.Title,
 			Url: feed.Link,
-			Description: feed.Description,
-			PublishedAt: feed.PubDate,
-			FeedID: feed.ID,
+			Description: sql.NullString{String: feed.Description, Valid: true,},
+			PublishedAt: publishedAt,
+			FeedID: nextFeed.ID,
 		}
-		ctx := context.Background()
-		newPost, err := s.db.CreatePost(ctx, postToCreate)
-		if err != nil{
-			return err
+		_, err := s.db.CreatePost(ctx, postToCreate)
+		if err != nil {
+			if strings.Contains(err.Error(), "duplicate key value violates unique constraint") {
+				continue
+			}
+			log.Printf("Couldn't create post: %v", err)
+			continue
 		}
 
 	}
 	return nil
 }
 
-Update your scraper to save posts. Instead of printing out the titles of the posts, save them to the database!
-If you encounter an error where the post with that URL already exists, just ignore it. That will happen a lot.
-If it's a different error, you should probably log it.
-Make sure that you're parsing the "published at" time properly from the feeds. Sometimes they might be in a different format than you expect, so you might need to handle that.
-You may have to manually convert the data into database/sql types.
+func handlerBrowse(s *state, cmd command, user database.User) error{
+	limit := int32(2)
+
+	if len(cmd.arguments) > 0 {
+		parsedLimit, err := strconv.Atoi(cmd.arguments[0])
+		if err != nil {
+			return errors.New("limit must be a number")
+		}
+
+		limit = int32(parsedLimit)
+	}
+
+	ctx := context.Background()
+
+	paramsForPosts := database.GetPostsForUserParams{
+		UserID: user.ID,
+		Limit: limit,
+	}
+
+	limitPosts, err := s.db.GetPostsForUser(ctx, paramsForPosts)
+	if err != nil{
+		return err
+	}
+
+	for _, post := range limitPosts{
+		fmt.Printf("Title: %s\n", post.Title)
+		fmt.Printf("URL: %s\n", post.Url)
+
+		if post.Description.Valid {
+			fmt.Printf("Description: %s\n", post.Description.String)
+		}
+
+		if post.PublishedAt.Valid {
+			fmt.Printf("Published at: %v\n", post.PublishedAt.Time)
+		}
+	}
+	return nil
+}
