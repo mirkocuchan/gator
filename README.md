@@ -7,11 +7,19 @@ Install the gator CLI using: ```bash go install github.com/mirkocuchan/gator@lat
 
 After installation, make sure your Go bin directory is in your PATH so you can run: ```bash gator``` from anywhere in your terminal.
 
-Database Setup: First, create a PostgreSQL database using these commands 
+Database Setup: First, create a PostgreSQL database using this command. This project uses Goose to manage database migrations.
 ```bash
 createdb gator
 ```
-Before running the program, create a config file named `.gatorconfig.json` in your home directory.
+Install Goose (if you haven't already):
+```bash
+go install github.com/pressly/goose/v3/cmd/goose@latest
+```
+Run migrations: Navigate to the directory containing your migration files (usually sql/schema/) and execute:
+```bash
+goose postgres "postgres://username:password@localhost:5432/gator?sslmode=disable" up
+```
+Once the migrations are complete, your database will have all the necessary tables to start using the application.
 
 The gator CLI expects a configuration file named .gatorconfig.json located in your home directory. This file tells the application how to connect to your database and tracks the currently logged-in user.
 
