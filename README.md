@@ -26,7 +26,7 @@ The gator CLI expects a configuration file named .gatorconfig.json located in yo
 Create the file in your home folder:
 
 - Linux/macOS: ~/.gatorconfig.json
-- Windows: %USERPROFILE%\.gatorconfig.json
+- Windows: `%USERPROFILE%\.gatorconfig.json`
 
 Add the following JSON structure:
 
