@@ -7,9 +7,20 @@ Install the gator CLI using: ```bash go install github.com/mirkocuchan/gator@lat
 
 After installation, make sure your Go bin directory is in your PATH so you can run: ```bash gator``` from anywhere in your terminal.
 
+Database Setup: First, create a PostgreSQL database using these commands 
+```bash
+createdb gator
+```
 Before running the program, create a config file named `.gatorconfig.json` in your home directory.
 
-Example configuration:
+The gator CLI expects a configuration file named .gatorconfig.json located in your home directory. This file tells the application how to connect to your database and tracks the currently logged-in user.
+
+Create the file in your home folder:
+
+- Linux/macOS: ~/.gatorconfig.json
+- Windows: %USERPROFILE%\.gatorconfig.json
+
+Add the following JSON structure:
 
 ```json
 {
