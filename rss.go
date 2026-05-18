@@ -64,13 +64,20 @@ func fetchFeed(ctx context.Context, feedURL string) (*RSSFeed, error){
 }
 
 func handlerAgg(s *state, cmd command) error{
-	ctx := context.Background()
-	
-	rssFeed, err := fetchFeed(ctx, "https://www.wagslane.dev/index.xml")
-	if err != nil{
+	timeBetweenRequests, err := time.ParseDuration(cmd.arguments[0])
+	if err != nil {
 		return err
 	}
-	fmt.Printf("%+v\n", rssFeed)
+	ticker := time.NewTicker(timeBetweenRequests)
+	
+	for range ticker.C {
+		fmt.Println("Collecting feeds every %v", timeBetweenRequests)
+		err := scrapeFeeds(s)
+		if err != nil {
+    		fmt.Println(err)
+		}
+	}
+	
 	return nil	
 }
 
@@ -237,14 +244,14 @@ func handlerUnfollow(s *state, cmd command, user database.User) error{
 	return nil
 }
 
-func scrapeFeeds() error{
+func scrapeFeeds(s *state) error{
 	ctx := context.Background()
-	nextFeed, err := GetNextFeedToFetch(ctx)
+	nextFeed, err := s.db.GetNextFeedToFetch(ctx)
 	if err != nil{
 		return err
 	}
 
-	err := MarkFeedFetched(ctx, nextFeed.ID)
+	err = s.db.MarkFeedFetched(ctx, nextFeed.ID)
 	if err != nil{
 		return err
 	}
@@ -253,9 +260,33 @@ func scrapeFeeds() error{
 	if err != nil{
 		return err
 	}
+
+	for _, feed := range rssFeed.Channel.Item{
+		newUUID := uuid.New()
+		created_at := time.Now()
+		updated_at := time.Now()
+		postToCreate := database.CreatePostParams{
+			ID: newUUID,
+			CreatedAt: created_at,
+			UpdatedAt: updated_at,
+			Title: feed.Title,
+			Url: feed.Link,
+			Description: feed.Description,
+			PublishedAt: feed.PubDate,
+			FeedID: feed.ID,
+		}
+		ctx := context.Background()
+		newPost, err := s.db.CreatePost(ctx, postToCreate)
+		if err != nil{
+			return err
+		}
+
+	}
+	return nil
 }
-Write an aggregation function, I called mine scrapeFeeds. It should:
-Get the next feed to fetch from the DB.
-Mark it as fetched.
-Fetch the feed using the URL (we already wrote this function)
-Iterate over the items in the feed and print their titles to the console.
+
+Update your scraper to save posts. Instead of printing out the titles of the posts, save them to the database!
+If you encounter an error where the post with that URL already exists, just ignore it. That will happen a lot.
+If it's a different error, you should probably log it.
+Make sure that you're parsing the "published at" time properly from the feeds. Sometimes they might be in a different format than you expect, so you might need to handle that.
+You may have to manually convert the data into database/sql types.
