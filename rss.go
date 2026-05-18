@@ -72,17 +72,19 @@ func handlerAgg(s *state, cmd command) error{
 	if err != nil {
 		return err
 	}
+	fmt.Printf("Collecting feeds every %v\n", timeBetweenRequests)
+
 	ticker := time.NewTicker(timeBetweenRequests)
-	
-	for range ticker.C {
-		fmt.Println("Collecting feeds every %v", timeBetweenRequests)
+	defer ticker.Stop()
+
+	for {
 		err := scrapeFeeds(s)
 		if err != nil {
-    		fmt.Println(err)
+			fmt.Println(err)
 		}
+
+		<-ticker.C
 	}
-	
-	return nil	
 }
 
 func handlerAddFeed(s *state, cmd command, user database.User) error{
@@ -259,12 +261,12 @@ func scrapeFeeds(s *state) error{
 	if err != nil{
 		return err
 	}
-
+	fmt.Printf("Fetching feed: %s\n", nextFeed.Name)
 	rssFeed, err := fetchFeed(ctx, nextFeed.Url)
 	if err != nil{
 		return err
 	}
-
+	
 	for _, feed := range rssFeed.Channel.Item{
 		newUUID := uuid.New()
 		created_at := time.Now()
@@ -296,8 +298,10 @@ func scrapeFeeds(s *state) error{
 			log.Printf("Couldn't create post: %v", err)
 			continue
 		}
+		fmt.Printf("Saved post: %s\n", feed.Title)
 
 	}
+	log.Printf("Feed %s collected, %d posts found", nextFeed.Name, len(rssFeed.Channel.Item),)
 	return nil
 }
 
